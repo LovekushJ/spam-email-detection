@@ -1,0 +1,30 @@
+# Virtual environment
+.venv/
+venv/
+env/
+
+# Python cache
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.pytest_cache/
+
+# Streamlit secrets & credentials
+.streamlit/secrets.toml
+.env
+
+# IDE & OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+# Jupyter checkpoints
+.ipynb_checkpoints/
+
+# Large/generated artifacts (optional - keep repo lightweight if desired, or track models/reports)
+# Uncomment below if you prefer not to commit trained artifacts:
+# models/*.joblib
+# data/extra.csv
+data/extra.csv
