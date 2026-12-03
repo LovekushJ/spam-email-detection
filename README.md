@@ -2,6 +2,16 @@
 
 An end-to-end machine learning application in Python that classifies emails and messages as **SPAM** or **NOT SPAM (Ham)** using TF-IDF n-grams, **Multinomial Naive Bayes**, and **Linear SVM**, paired with a heuristic phishing/promotional signal detector and an interactive **Streamlit** web app.
 
+## About the Project
+
+This project provides a complete, reproducible workflow from exploratory data analysis (EDA) to model deployment:
+
+- **Shared Text Preprocessing (`src/preprocess.py`):** Normalizes raw messages identically during training and inference (lowercasing, replacing URLs with `urltoken`, stripping emails/digits/punctuation, NLTK `word_tokenize`, English stop-word removal, and `PorterStemmer`).
+- **Two Tuned Classifiers (`src/train.py`):** Uses a stratified 80/20 split and `TfidfVectorizer(max_features=5000, ngram_range=(1, 2))` to tune **Multinomial Naive Bayes** and **Linear SVM (`LinearSVC`)** via 5-fold `GridSearchCV`, prioritizing **spam precision** to minimize false positives on legitimate emails.
+- **Heuristic Phishing & Promotional Signals (`src/features.py`):** Independently inspects messages for links, excessive uppercase letters, exclamation marks, currency symbols (`$`), and phishing/promo keywords (`verify`, `urgent`, `account`, `suspended`, `password`, `click`, `winner`, `free`, `prize`, `offer`, `limited`, `bank`, `login`), surfacing human-readable warnings alongside the ML prediction.
+- **Interactive Streamlit Web App (`app.py`):** Lets users switch between Naive Bayes and SVM, paste messages (or load built-in Spam, Phishing, and Normal email examples), upload `.eml`/`.txt` email files, or optionally scan recent inbox messages locally via Gmail IMAP (`imaplib`).
+- **EDA & Training Notebook (`notebooks/eda_and_training.ipynb`):** Includes class distribution, message length distributions, spam vs. ham word clouds, top 20 tokens per class, and full model comparison results.
+
 ## Problem Statement
 
 Unsolicited spam and phishing messages waste time, clutter inboxes, and expose users to credential theft or financial scams. In practice, false positives (flagging legitimate emails as spam) are especially costly because users may miss important messages. This project builds a reproducible text classification pipeline that prioritizes **high spam precision**, compares Multinomial Naive Bayes against Linear SVM, and surfaces human-readable suspicious signals separately from the ML prediction.
@@ -58,7 +68,13 @@ spam-detector/
 
 ## Installation & Running
 
-1. Create and activate a virtual environment (Python 3.10+):
+1. Clone the repository and enter the project folder:
+   ```bash
+   git clone https://github.com/LovekushJ/spam-email-detection.git
+   cd spam-email-detection
+   ```
+
+2. Create and activate a virtual environment (Python 3.10+):
    ```bash
    python -m venv .venv
    # Windows PowerShell:
@@ -67,22 +83,22 @@ spam-detector/
    source .venv/bin/activate
    ```
 
-2. Install dependencies:
+3. Install dependencies:
    ```bash
    pip install -r requirements.txt
    ```
 
-3. Run training (downloads `data/spam.csv` and NLTK data if missing, trains both models, exports `models/` and `reports/`):
+4. Run training (downloads `data/spam.csv` and NLTK data if missing, trains both models, exports `models/` and `reports/`):
    ```bash
    python src/train.py
    ```
 
-4. Run smoke tests:
+5. Run smoke tests:
    ```bash
    pytest tests/test_predict.py
    ```
 
-5. Launch the Streamlit web app:
+6. Launch the Streamlit web app:
    ```bash
    streamlit run app.py
    ```
@@ -101,6 +117,8 @@ Generated evaluation plots are saved under `reports/`:
 - `reports/confusion_matrix_nb.png`
 - `reports/confusion_matrix_svm.png`
 - `reports/confusion_matrices.png`
+
+![Confusion Matrices](reports/confusion_matrices.png)
 
 ## Screenshots
 
