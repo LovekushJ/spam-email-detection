@@ -1,5 +1,4 @@
-// Update API_BASE_URL to your Render backend URL after deploying on Render,
-// e.g. "https://spam-email-detection-api.onrender.com"
+// Default Render backend URL (users can also override in the UI bar)
 window.APP_CONFIG = {
-  API_BASE_URL: "http://127.0.0.1:8000",
+  API_BASE_URL: "https://spam-email-detection-api.onrender.com",
 };
