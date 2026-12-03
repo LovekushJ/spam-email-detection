@@ -1,5 +1,5 @@
 # Spam & Phishing Email Detection
-
+https://spam-email-detection-frontend-seven.vercel.app/
 An end-to-end machine learning application in Python that classifies emails and messages as **SPAM** or **NOT SPAM (Ham)** using TF-IDF n-grams, **Multinomial Naive Bayes**, and **Linear SVM**, paired with a heuristic phishing/promotional signal detector and an interactive **Streamlit** web app.
 
 ## About the Project
