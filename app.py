@@ -2,25 +2,14 @@
 
 from __future__ import annotations
 
-import email
-import email.policy
-import html
 import imaplib
-import math
 import os
-import re
-from pathlib import Path
 from typing import Any
 
-import joblib
 import pandas as pd
 import streamlit as st
 
-from src.features import extract_features, phishing_flags
-from src.preprocess import clean_text
-
-BASE_DIR = Path(__file__).resolve().parent
-MODELS_DIR = BASE_DIR / "models"
+from src.inference import load_model_artifacts, parse_email_bytes, predict_spam
 
 EXAMPLE_SPAM = (
     "Subject: CONGRATULATIONS! You are our lucky WINNER!\n\n"
@@ -47,30 +36,7 @@ EXAMPLE_HAM = (
 @st.cache_resource
 def load_artifacts() -> tuple[Any, Any, Any]:
     """Load and cache the trained TF-IDF vectorizer, Naive Bayes, and SVM models."""
-    vectorizer_path = MODELS_DIR / "vectorizer.joblib"
-    nb_path = MODELS_DIR / "nb.joblib"
-    svm_path = MODELS_DIR / "svm.joblib"
-
-    missing = [p for p in (vectorizer_path, nb_path, svm_path) if not p.exists()]
-    if missing:
-        missing_names = ", ".join(p.name for p in missing)
-        raise FileNotFoundError(
-            f"Missing trained model artifacts ({missing_names}) in {MODELS_DIR}. "
-            "Run `python src/train.py` first."
-        )
-
-    vectorizer = joblib.load(vectorizer_path)
-    nb_model = joblib.load(nb_path)
-    svm_model = joblib.load(svm_path)
-    return vectorizer, nb_model, svm_model
-
-
-def _sigmoid(x: float) -> float:
-    """Compute numerically stable logistic sigmoid for SVM decision scores."""
-    if x >= 0:
-        return 1.0 / (1.0 + math.exp(-x))
-    exp_x = math.exp(x)
-    return exp_x / (1.0 + exp_x)
+    return load_model_artifacts()
 
 
 def predict_message(
@@ -81,51 +47,12 @@ def predict_message(
     svm_model: Any,
 ) -> tuple[int, float, list[str], dict[str, Any]]:
     """Preprocess text, classify spam/ham, compute confidence, and extract signals."""
-    cleaned = clean_text(text)
-    features_vec = vectorizer.transform([cleaned])
-
-    if model_choice == "Naive Bayes":
-        pred = int(nb_model.predict(features_vec)[0])
-        proba = nb_model.predict_proba(features_vec)[0]
-        confidence = float(proba[pred])
-    else:
-        pred = int(svm_model.predict(features_vec)[0])
-        margin = float(svm_model.decision_function(features_vec)[0])
-        spam_prob = _sigmoid(margin)
-        confidence = spam_prob if pred == 1 else (1.0 - spam_prob)
-
-    signals = phishing_flags(text)
-    surface_features = extract_features(text)
-    return pred, confidence, signals, surface_features
+    return predict_spam(text, model_choice, vectorizer, nb_model, svm_model)
 
 
 def parse_uploaded_email(raw_bytes: bytes, filename: str) -> tuple[str, str]:
     """Parse an uploaded .eml or .txt file into (subject, full_text)."""
-    if filename.lower().endswith(".eml"):
-        msg = email.parser.BytesParser(policy=email.policy.default).parsebytes(
-            raw_bytes
-        )
-        subject = str(msg.get("Subject", "") or "")
-        body_part = msg.get_body(preferencelist=("plain", "html"))
-        body_text = ""
-        if body_part is not None:
-            content = body_part.get_content()
-            if body_part.get_content_type() == "text/html":
-                content = re.sub(r"<[^>]+>", " ", str(content))
-                content = html.unescape(content)
-            body_text = str(content)
-        elif not msg.is_multipart():
-            payload = msg.get_payload(decode=True)
-            if isinstance(payload, bytes):
-                body_text = payload.decode("utf-8", errors="replace")
-            else:
-                body_text = str(msg.get_payload() or "")
-
-        combined = f"Subject: {subject}\n\n{body_text}".strip()
-        return subject or "(No Subject)", combined
-
-    text = raw_bytes.decode("utf-8", errors="replace")
-    return filename, text
+    return parse_email_bytes(raw_bytes, filename)
 
 
 def render_prediction_result(

@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Spam &amp; Phishing Email Detector</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <main class="container">
+    <header class="hero">
+      <div class="hero-badge">TF-IDF + Naive Bayes / Linear SVM</div>
+      <h1>Spam &amp; Phishing Email Detector</h1>
+      <p>
+        Classify emails and messages as <strong>SPAM</strong> or
+        <strong>NOT SPAM</strong>, backed by a FastAPI service on Render and
+        heuristic phishing/promotional signal detection.
+      </p>
+    </header>
+
+    <section class="card api-bar">
+      <div class="api-bar-row">
+        <div class="api-input-group">
+          <label for="apiUrlInput">Render Backend API URL</label>
+          <div class="api-controls">
+            <input
+              id="apiUrlInput"
+              type="url"
+              placeholder="https://your-service.onrender.com"
+              spellcheck="false"
+            />
+            <button id="saveApiBtn" type="button" class="btn btn-secondary">
+              Connect
+            </button>
+          </div>
+        </div>
+        <div class="status-pill" id="apiStatus">
+          <span class="dot"></span>
+          <span id="apiStatusText">Checking backend...</span>
+        </div>
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="toolbar">
+        <div class="model-picker">
+          <span class="label-title">Classifier</span>
+          <div class="segmented" role="radiogroup" aria-label="Classifier">
+            <label class="seg-option">
+              <input type="radio" name="modelChoice" value="Naive Bayes" checked />
+              <span>Naive Bayes <small>(99.25% precision)</small></span>
+            </label>
+            <label class="seg-option">
+              <input type="radio" name="modelChoice" value="SVM" />
+              <span>Linear SVM <small>(93.71% F1)</small></span>
+            </label>
+          </div>
+        </div>
+
+        <div class="tabs" role="tablist">
+          <button type="button" class="tab-btn active" data-tab="paste">
+            Paste Email
+          </button>
+          <button type="button" class="tab-btn" data-tab="upload">
+            Upload .eml / .txt
+          </button>
+        </div>
+      </div>
+
+      <div id="tab-paste" class="tab-panel active">
+        <div class="examples-row">
+          <span class="muted">Try an example:</span>
+          <button type="button" class="btn btn-chip" data-example="spam">
+            Spam Example
+          </button>
+          <button type="button" class="btn btn-chip" data-example="phishing">
+            Phishing Example
+          </button>
+          <button type="button" class="btn btn-chip" data-example="ham">
+            Normal Email
+          </button>
+        </div>
+
+        <label class="sr-only" for="emailText">Email subject and body</label>
+        <textarea
+          id="emailText"
+          rows="8"
+          placeholder="Paste email subject and body here..."
+        ></textarea>
+
+        <button id="checkBtn" type="button" class="btn btn-primary btn-full">
+          Check Email
+        </button>
+      </div>
+
+      <div id="tab-upload" class="tab-panel">
+        <label class="dropzone" for="fileInput">
+          <input id="fileInput" type="file" accept=".eml,.txt" />
+          <span class="dropzone-title" id="fileLabel">
+            Choose a <code>.eml</code> or <code>.txt</code> email file
+          </span>
+          <span class="dropzone-sub">
+            Parsed server-side using Python's built-in <code>email</code> library
+          </span>
+        </label>
+
+        <button id="checkFileBtn" type="button" class="btn btn-primary btn-full">
+          Upload &amp; Check File
+        </button>
+      </div>
+    </section>
+
+    <section id="errorBox" class="alert alert-error hidden" role="alert"></section>
+
+    <section id="resultSection" class="card result-card hidden">
+      <div id="resultBanner" class="result-banner">
+        <div>
+          <div id="resultLabel" class="result-label">SPAM</div>
+          <div id="resultMeta" class="result-meta"></div>
+        </div>
+        <div id="resultConfidence" class="result-confidence">99.0%</div>
+      </div>
+
+      <div class="progress-track">
+        <div id="confidenceBar" class="progress-fill"></div>
+      </div>
+
+      <div id="fileDetails" class="file-details hidden">
+        <strong>Extracted Subject:</strong> <span id="fileSubject"></span>
+      </div>
+
+      <div class="signals-block">
+        <h2>Suspicious Signals</h2>
+        <ul id="signalsList" class="signals-list"></ul>
+      </div>
+
+      <div class="metrics-grid">
+        <div class="metric-box">
+          <span class="metric-name">URLs</span>
+          <span class="metric-val" id="metricUrls">0</span>
+        </div>
+        <div class="metric-box">
+          <span class="metric-name">Uppercase</span>
+          <span class="metric-val" id="metricCaps">0%</span>
+        </div>
+        <div class="metric-box">
+          <span class="metric-name">'!' Count</span>
+          <span class="metric-val" id="metricExcl">0</span>
+        </div>
+        <div class="metric-box">
+          <span class="metric-name">'$' Count</span>
+          <span class="metric-val" id="metricDollar">0</span>
+        </div>
+      </div>
+
+      <p class="keywords-caption" id="keywordsCaption"></p>
+    </section>
+  </main>
+
+  <script src="config.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

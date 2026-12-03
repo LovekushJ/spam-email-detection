@@ -150,6 +150,36 @@ Generated evaluation plots are saved under `reports/`:
 - Evaluate transformer-based embeddings or lightweight fine-tuned encoders (e.g., DistilBERT) for subtle phishing detection.
 - Add SHAP/LIME or top TF-IDF feature explanations per prediction in the UI.
 
+## Deploying Backend on Render + Frontend on Vercel
+
+This repository is pre-configured to run the **FastAPI ML backend (`api.py`) on Render** and the **web frontend (`frontend/`) on Vercel**.
+
+### 1. Deploy the Backend on Render
+1. Go to [dashboard.render.com](https://dashboard.render.com/) → **New +** → **Web Service** (or **Blueprint** using [`render.yaml`](render.yaml)).
+2. Connect your GitHub repository: `LovekushJ/spam-email-detection`.
+3. Configure the service (auto-filled if using `render.yaml`):
+   - **Runtime:** Python 3
+   - **Build Command:** `pip install -r requirements.txt && python -c "from src.preprocess import ensure_nltk_data; ensure_nltk_data()"`
+   - **Start Command:** `uvicorn api:app --host 0.0.0.0 --port $PORT`
+   - **Health Check Path:** `/health`
+4. Click **Deploy Web Service** and copy your live Render URL (e.g. `https://spam-email-detection-api.onrender.com`).
+
+### 2. Deploy the Frontend on Vercel
+1. Open [`frontend/config.js`](frontend/config.js) and set `API_BASE_URL` to your Render URL (e.g. `https://spam-email-detection-api.onrender.com`), then commit and push (or paste your Render URL directly into the **Render Backend API URL** bar in the web UI after deployment).
+2. Go to [vercel.com/new](https://vercel.com/new) and import `LovekushJ/spam-email-detection`.
+3. Leave the framework preset as **Other** (`vercel.json` automatically serves `frontend/`) and click **Deploy**.
+4. *(Optional security hardening)* Once Vercel gives you a domain (e.g. `https://spam-email-detection.vercel.app`), set `ALLOWED_ORIGINS` in Render's Environment Variables to that exact URL.
+
+### Running the API + Frontend Locally
+```bash
+# Terminal 1: start FastAPI backend
+uvicorn api:app --reload --port 8000
+
+# Terminal 2: serve static frontend
+python -m http.server 3000 --directory frontend
+```
+Then open `http://localhost:3000`.
+
 ## Deploying to Streamlit Community Cloud
 
 1. Push this repository (including `app.py`, `requirements.txt`, `src/`, and trained `models/*.joblib` — or run `python src/train.py` during setup) to GitHub.

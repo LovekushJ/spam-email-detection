@@ -64,8 +64,37 @@ def test_models_predict_spam_and_ham() -> None:
     assert int(svm_model.predict(ham_vec)[0]) == 0
 
 
+def test_fastapi_endpoints() -> None:
+    """Verify FastAPI /health and /predict handlers plus .eml/.txt parsing."""
+    from api import PredictRequest, health, predict_endpoint, root
+    from src.inference import parse_email_bytes
+
+    assert root()["status"] == "ok"
+    assert health() == {"status": "ok", "models_loaded": True}
+
+    spam_res = predict_endpoint(
+        PredictRequest(text=SPAM_SAMPLE, model="Naive Bayes")
+    )
+    assert spam_res.prediction == 1
+    assert spam_res.label == "SPAM"
+
+    ham_res = predict_endpoint(PredictRequest(text=HAM_SAMPLE, model="SVM"))
+    assert ham_res.prediction == 0
+    assert ham_res.label == "NOT SPAM"
+
+    subject, parsed_text = parse_email_bytes(
+        b"Subject: Urgent Offer\n\nClaim your FREE prize now!", "sample.eml"
+    )
+    assert subject == "Urgent Offer"
+    file_res = predict_endpoint(
+        PredictRequest(text=parsed_text, model="Naive Bayes")
+    )
+    assert file_res.prediction == 1
+
+
 if __name__ == "__main__":
     test_clean_text_pipeline()
     test_phishing_signals()
     test_models_predict_spam_and_ham()
+    test_fastapi_endpoints()
     print("All smoke tests passed!")
